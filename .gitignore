@@ -1,0 +1,37 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Environment
+.env
+*.env
+
+# Uploads
+backend/uploads/
+
+# Chroma
+backend/vector_store_data/
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
+
+# Next
+frontend/.next/
+frontend/node_modules/
+
+# IDE
+.vscode/
+.idea/
+
+# Python cache
+.pytest_cache/
+
+# Coverage
+.coverage
+htmlcov/
