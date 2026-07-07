@@ -23,7 +23,7 @@ export default function UploadBox({ onUploadStart, onUploadSuccess }: UploadBoxP
     formData.append("file", file);
 
     try {
-      const res = await fetch("http://127.0.0.1:8000/api/upload", {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/upload`, {
         method: "POST",
         body: formData,
       });
@@ -60,11 +60,10 @@ export default function UploadBox({ onUploadStart, onUploadSuccess }: UploadBoxP
       onDrop={handleDrop}
       onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
       onDragLeave={() => setDragOver(false)}
-      className={`rounded-xl border-2 border-dashed p-8 text-center transition-all ${
-        dragOver
-          ? "border-indigo-500 bg-indigo-50"
-          : "border-gray-300 bg-white hover:border-gray-400"
-      }`}
+      className={`rounded-xl border-2 border-dashed p-8 text-center transition-all ${dragOver
+        ? "border-indigo-500 bg-indigo-50"
+        : "border-gray-300 bg-white hover:border-gray-400"
+        }`}
     >
       <input
         ref={inputRef}

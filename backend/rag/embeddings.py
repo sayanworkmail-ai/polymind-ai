@@ -115,14 +115,17 @@ class EmbeddingsGenerator:
                     f"Batch {batch_num}/{estimated_batches} completed successfully"
                 )
 
-            except Exception as e:
-                logger.error(
-                    f"Batch {batch_num}/{estimated_batches} failed after retries: {e}. "
-                    f"Skipping batch — previously indexed chunks preserved in vector store."
+            except Exception:
+                logger.exception(
+                    f"Batch {batch_num}/{estimated_batches} failed after retries"
                 )
                 batch_results.append(
-                    {"batch": batch_num, "status": "failed", "chunks": current_batch_size}
-                )
+                    {
+                        "batch": batch_num,
+            "status": "failed",
+            "chunks": current_batch_size,
+        }
+    )
 
         failed_batches = [r for r in batch_results if r["status"] == "failed"]
         successful_batches = [r for r in batch_results if r["status"] == "success"]
