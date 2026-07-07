@@ -93,7 +93,7 @@ export default function SummaryCard({ content, loading, language, onLanguageChan
 
       {/* Body */}
       <div className="px-5 py-4">
-        {loading ? (
+        {loading && !content ? (
           <div className="animate-pulse space-y-4">
             <div className="space-y-2">
               <div className="h-3 w-1/3 rounded bg-gray-200" />
@@ -119,14 +119,22 @@ export default function SummaryCard({ content, loading, language, onLanguageChan
             </div>
           </div>
         ) : content ? (
-          <div className="space-y-4">
-            <Section icon="📄" label="Document Type" content={content} marker="Document Type" />
-            <Section icon="📝" label="Summary" content={content} marker="Summary" />
-            <Section icon="🏷" label="Key Topics" content={content} marker="Key Topics" />
-            <Section icon="👥" label="Parties" content={content} marker="Parties" />
-            <Section icon="📅" label="Dates" content={content} marker="Dates" />
-            <Section icon="⚠" label="Risks" content={content} marker="Risks" />
-          </div>
+          <>
+            {loading && (
+              <div className="mb-3 flex items-center gap-2">
+                <div className="h-3 w-3 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" />
+                <span className="text-xs text-gray-400">Regenerating...</span>
+              </div>
+            )}
+            <div className="space-y-4">
+              <Section icon="📄" label="Document Type" content={content} marker="Document Type" />
+              <Section icon="📝" label="Summary" content={content} marker="Summary" />
+              <Section icon="🏷" label="Key Topics" content={content} marker="Key Topics" />
+              <Section icon="👥" label="Parties" content={content} marker="Parties" />
+              <Section icon="📅" label="Dates" content={content} marker="Dates" />
+              <Section icon="⚠" label="Risks" content={content} marker="Risks" />
+            </div>
+          </>
         ) : null}
       </div>
     </div>

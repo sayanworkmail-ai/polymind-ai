@@ -5,7 +5,7 @@ import UploadBox from "@/components/UploadBox";
 import DocumentCard from "@/components/DocumentCard";
 import ChatBox from "@/components/ChatBox";
 import EvidencePanel from "@/components/EvidencePanel";
-import SummaryCard, { detectBrowserLanguage, languagePromptValue } from "@/components/SummaryCard";
+import SummaryCard, { languagePromptValue } from "@/components/SummaryCard";
 import UploadProgressCard from "@/components/UploadProgressCard";
 import type { UploadPhase } from "@/components/UploadProgressCard";
 
@@ -52,7 +52,9 @@ export default function Home() {
   const [summaryCache, setSummaryCache] = useState<Record<string, string>>({});
   const [summaryLang, setSummaryLang] = useState("auto");
   const [summaryLoading, setSummaryLoading] = useState(false);
+  const [lastGoodSummary, setLastGoodSummary] = useState<string | null>(null);
   const [uploadPhase, setUploadPhase] = useState<UploadPhase | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const fetchingRef = useRef<string | null>(null);
 
   const fetchSummary = useCallback(async (docId: string, lang: string) => {
@@ -61,7 +63,6 @@ export default function Home() {
     fetchingRef.current = cacheKey;
 
     setSummaryLoading(true);
-    setUploadPhase("summarizing");
 
     try {
       const prompt = buildSummaryPrompt(lang);
@@ -76,12 +77,11 @@ export default function Home() {
       const data = await res.json();
       if (fetchingRef.current === cacheKey) {
         setSummaryCache((prev) => ({ ...prev, [cacheKey]: data.answer }));
-        setUploadPhase("done");
+        setLastGoodSummary(data.answer);
       }
     } catch {
       if (fetchingRef.current === cacheKey) {
         setSummaryCache((prev) => ({ ...prev, [cacheKey]: "" }));
-        setUploadPhase("done");
       }
     } finally {
       if (fetchingRef.current === cacheKey) {
@@ -108,7 +108,13 @@ export default function Home() {
   };
 
   const handleUploadStart = () => {
+    setUploadError(null);
     setUploadPhase("uploading");
+  };
+
+  const handleUploadError = (error: string) => {
+    setUploadError(error);
+    setUploadPhase(null);
   };
 
   const handleUploadSuccess = (docId: string, name: string, pageCount: number) => {
@@ -117,15 +123,11 @@ export default function Home() {
     setPages(pageCount);
     setLatestResponse(null);
     setSummaryCache({});
+    setLastGoodSummary(null);
     setSummaryLang("auto");
-    setUploadPhase("processing");
+    setUploadPhase("done");
 
-    const lang = "auto";
-    fetchSummary(docId, lang);
-  };
-
-  const handleFadeOutComplete = () => {
-    setUploadPhase(null);
+    queueMicrotask(() => fetchSummary(docId, "auto"));
   };
 
   const handleClear = () => {
@@ -134,7 +136,9 @@ export default function Home() {
     setPages(0);
     setLatestResponse(null);
     setSummaryCache({});
+    setLastGoodSummary(null);
     setSummaryLoading(false);
+    setUploadError(null);
     setUploadPhase(null);
     fetchingRef.current = null;
   };
@@ -144,8 +148,10 @@ export default function Home() {
     ? summaryCache[cacheKey]
     : null;
 
-  const showProgress = uploadPhase !== null;
-  const showUploadBox = !showProgress;
+  const showProgress =
+    uploadPhase === "uploading" ||
+    uploadPhase === "processing" ||
+    uploadPhase === "done";
 
   return (
     <div className="mx-auto flex min-h-screen max-w-7xl flex-col px-6 py-8">
@@ -164,15 +170,17 @@ export default function Home() {
           {showProgress ? (
             <UploadProgressCard
               phase={uploadPhase}
-              onFadeOutComplete={handleFadeOutComplete}
+              onFadeOutComplete={() => setUploadPhase(null)}
             />
           ) : (
             <UploadBox
               onUploadStart={handleUploadStart}
               onUploadSuccess={handleUploadSuccess}
+              onUploadError={handleUploadError}
+              uploadError={uploadError}
             />
           )}
-          {documentId && (
+          {documentId && !showProgress && (
             <DocumentCard
               filename={filename}
               pages={pages}
@@ -191,10 +199,10 @@ export default function Home() {
 
         {/* Right Column */}
         <div className="flex flex-col gap-6">
-          {documentId && summaryContent && uploadPhase === null && (
+          {documentId && (
             <SummaryCard
-              content={summaryContent}
-              loading={false}
+              content={summaryContent ?? lastGoodSummary ?? ""}
+              loading={summaryLoading}
               language={summaryLang}
               onLanguageChange={handleLanguageChange}
             />

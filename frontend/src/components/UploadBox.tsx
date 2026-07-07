@@ -5,9 +5,11 @@ import { useState, useRef } from "react";
 interface UploadBoxProps {
   onUploadStart?: () => void;
   onUploadSuccess: (docId: string, filename: string, pages: number) => void;
+  onUploadError?: (error: string) => void;
+  uploadError?: string | null;
 }
 
-export default function UploadBox({ onUploadStart, onUploadSuccess }: UploadBoxProps) {
+export default function UploadBox({ onUploadStart, onUploadSuccess, onUploadError, uploadError }: UploadBoxProps) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
@@ -37,7 +39,9 @@ export default function UploadBox({ onUploadStart, onUploadSuccess }: UploadBoxP
       setHasUploaded(true);
       onUploadSuccess(data.document_id, data.filename, data.pages);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Upload failed");
+      const msg = e instanceof Error ? e.message : "Upload failed";
+      setError(msg);
+      onUploadError?.(msg);
     } finally {
       setUploading(false);
     }
@@ -95,8 +99,8 @@ export default function UploadBox({ onUploadStart, onUploadSuccess }: UploadBoxP
         </>
       )}
 
-      {error && (
-        <p className="mt-3 text-sm text-red-600">{error}</p>
+      {(error || uploadError) && (
+        <p className="mt-3 text-sm text-red-600">{error || uploadError}</p>
       )}
     </div>
   );
